@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>উপস্থিতি অ্যাপ</title>
+<style>
+  :root {
+    --bg1:#667eea; --bg2:#764ba2;
+    --primary:#667eea; --primary-d:#5568d3;
+    --card:#ffffff; --text:#333333;
+    --section:#f6f7fb; --border:#e5e5ef;
+    --muted:#888888; --chip-bg:#e8ecff;
+    --th-bg:#667eea;
+  }
+  body.theme-dark {
+    --bg1:#1a1a2e; --bg2:#16213e;
+    --primary:#4a6cf7; --primary-d:#3a5ce0;
+    --card:#22223a; --text:#e8e8f0;
+    --section:#2a2a45; --border:#3f3f5c;
+    --muted:#9a9ab0; --chip-bg:#33335a;
+    --th-bg:#4a6cf7;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,sans-serif;}
+  body{
+    background:linear-gradient(135deg,var(--bg1),var(--bg2));
+    min-height:100vh;padding:15px;color:var(--text);
+    transition:background .4s, color .3s;
+  }
+  .box{
+    max-width:950px;margin:0 auto;background:var(--card);
+    border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);
+    padding:20px;transition:background .3s;
+  }
+
+  /* ===== হেডার ===== */
+  .header{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:16px; gap:10px; flex-wrap:wrap;
+    position:relative;
+  }
+  .header h1{color:var(--primary); font-size:22px; margin:0;}
+
+  /* ===== একক কালার বাটন ===== */
+  .color-toggle{
+    width:40px; height:40px; border-radius:50%;
+    border:2px solid var(--border); cursor:pointer;
+    background:conic-gradient(#667eea 0deg 45deg,
+                             #2196f3 45deg 90deg,
+                             #27ae60 90deg 135deg,
+                             #e74c3c 135deg 180deg,
+                             #f39c12 180deg 225deg,
+                             #e84393 225deg 270deg,
+                             #00bcd4 270deg 315deg,
+                             #1a1a2e 315deg 360deg);
+    transition:.2s; padding:0; position:relative;
+    box-shadow:0 2px 8px rgba(0,0,0,.15);
+  }
+  .color-toggle:hover{transform:scale(1.1);}
+
+  /* ===== কালার পপআপ ===== */
+  .color-popup{
+    position:absolute; top:48px; right:0;
+    background:var(--card); border:1px solid var(--border);
+    border-radius:12px; padding:12px;
+    box-shadow:0 8px 25px rgba(0,0,0,.25);
+    display:none; z-index:100;
+    grid-template-columns:repeat(4, 1fr); gap:8px;
+  }
+  .color-popup.show{display:grid;}
+
+  .color-popup .dot{
+    width:30px; height:30px; border-radius:50%;
+    border:2px solid transparent; cursor:pointer;
+    transition:.2s; padding:0;
+  }
+  .color-popup .dot:hover{transform:scale(1.15);}
+  .color-popup .dot.active{
+    border-color:var(--text);
+    box-shadow:0 0 0 2px rgba(0,0,0,.15);
+  }
+  .dot.t1{background:#667eea;}
+  .dot.t2{background:#2196f3;}
+  .dot.t3{background:#27ae60;}
+  .dot.t4{background:#e74c3c;}
+  .dot.t5{background:#f39c12;}
+  .dot.t6{background:#e84393;}
+  .dot.t7{background:#00bcd4;}
+  .dot.t8{background:#1a1a2e;}
+
+  .sec{background:var(--section);padding:14px;border-radius:10px;
+       margin-bottom:16px;transition:background .3s;}
+  .sec h2{font-size:16px;color:var(--text);margin-bottom:10px;
+          border-left:4px solid var(--primary);padding-left:9px;}
+  input{padding:10px;border:1px solid var(--border);border-radius:8px;
+        font-size:15px;outline:none;background:var(--card);color:var(--text);}
+  input:focus{border-color:var(--primary);
+              box-shadow:0 0 0 3px rgba(102,126,234,.2);}
+  button{padding:10px 16px;border:none;border-radius:8px;background:var(--primary);
+         color:#fff;font-size:14px;cursor:pointer;transition:.15s;}
+  button:hover{background:var(--primary-d);}
+  button.green{background:#27ae60;} button.green:hover{background:#1e8449;}
+  button.red{background:#e74c3c;}   button.red:hover{background:#c0392b;}
+  button.sm{padding:6px 12px;font-size:13px;}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .row input[type=text]{flex:1;min-width:150px;}
+
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;}
+  .chip{display:flex;align-items:center;gap:6px;background:var(--chip-bg);
+        padding:5px 11px;border-radius:18px;font-size:14px;color:var(--text);}
+  .chip .x{background:#e74c3c;padding:1px 8px;font-size:12px;
+           border-radius:50%;cursor:pointer;color:#fff;}
+
+  table{width:100%;border-collapse:collapse;margin-top:10px;background:var(--card);}
+  th,td{padding:9px;text-align:left;border-bottom:1px solid var(--border);font-size:14px;}
+  th{background:var(--th-bg);color:#fff;}
+  tr:nth-child(even){background:rgba(102,126,234,.05);}
+  .st{padding:5px 12px;border-radius:16px;font-size:13px;cursor:pointer;
+      border:1px solid var(--border);background:var(--card);color:var(--text);}
+  .st.p{background:#27ae60;color:#fff;border-color:#27ae60;}
+  .st.a{background:#e74c3c;color:#fff;border-color:#e74c3c;}
+
+  .sum{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+  .card{flex:1;min-width:100px;text-align:center;padding:13px;
+        border-radius:9px;color:#fff;}
+  .card h3{font-size:24px;} .card p{font-size:12px;opacity:.9;}
+  .card.t{background:var(--primary);} .card.p{background:#27ae60;}
+  .card.a{background:#e74c3c;} .card.pc{background:#f39c12;}
+
+  .rec{background:var(--card);border:1px solid var(--border);padding:11px;
+       border-radius:8px;margin-bottom:9px;font-size:14px;color:var(--text);}
+  .rec strong{color:var(--primary);}
+  .empty{color:var(--muted);text-align:center;padding:14px;font-size:14px;}
+
+  #toast{position:fixed;bottom:22px;left:50%;
+         transform:translateX(-50%) translateY(90px);
+         background:#333;color:#fff;padding:11px 20px;border-radius:8px;
+         font-size:14px;opacity:0;transition:.3s;z-index:999;
+         pointer-events:none;box-shadow:0 5px 18px rgba(0,0,0,.3);}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  #toast.ok{background:#27ae60;} #toast.err{background:#e74c3c;}
+
+  @media (max-width:500px){
+    .header h1{font-size:18px;}
+    .color-toggle{width:36px; height:36px;}
+    .color-popup .dot{width:26px; height:26px;}
+  }
+</style>
+</head>
+<body>
+<div class="box">
+
+  <!-- হেডার: টাইটেল + একক কালার বাটন -->
+  <div class="header">
+    <h1>📋 উপস্থিতি হিসাব </h1>
+    <button class="color-toggle" onclick="toggleColorPopup()" title="কালার বাছুন"></button>
+
+    <div class="color-popup" id="colorPopup">
+      <button class="dot t1 active" onclick="setTheme(1)" title="পার্পল"></button>
+      <button class="dot t2" onclick="setTheme(2)" title="নীল"></button>
+      <button class="dot t3" onclick="setTheme(3)" title="সবুজ"></button>
+      <button class="dot t4" onclick="setTheme(4)" title="লাল"></button>
+      <button class="dot t5" onclick="setTheme(5)" title="কমলা"></button>
+      <button class="dot t6" onclick="setTheme(6)" title="গোলাপি"></button>
+      <button class="dot t7" onclick="setTheme(7)" title="আকাশ"></button>
+      <button class="dot t8" onclick="setTheme(8)" title="ডার্ক"></button>
+    </div>
+  </div>
+
+  <!-- নাম ও তারিখ যোগ -->
+  <div class="sec">
+    <h2>১. নাম ও তারিখ  যোগ করুন</h2>
+    <div class="row">
+      <input type="text" id="nameInput" placeholder="নাম লিখুন...">
+      <input type="date" id="quickDate">
+      <button onclick="addEntry()">➕ যোগ করুন</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-top:7px;">
+      💡 নাম লিখে Enter চাপলেও যোগ হবে। তারিখ না বদলালে আজকের তারিখ ধরা হবে।
+    </p>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <!-- উপস্থিতি -->
+  <div class="sec">
+    <h2>২. তারিখ নির্বাচন ও উপস্থিতি চিহ্নিত করুন</h2>
+    <div class="row">
+      <label style="font-size:14px;">তারিখ:</label>
+      <input type="date" id="dateInput">
+      <button class="green" onclick="loadDate()">🔄 লোড</button>
+      <input type="text" id="searchBox" placeholder="🔍 নাম খুঁজুন"
+             oninput="drawTable()" style="margin-left:auto;min-width:140px;">
+    </div>
+    <div class="row" style="margin-top:10px;">
+      <button class="green sm" onclick="allMark('present')">✅ উপস্থিত</button>
+      <button class="red sm" onclick="allMark('absent')">✖ অনুপস্থিত</button>
+      <button class="sm" onclick="allClear()">🧹 ক্লিয়ার</button>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th>#</th><th>নাম</th><th>স্ট্যাটাস</th><th>মুছুন</th></tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <p class="empty" id="emptyMsg">নাম যোগ করুন ও তারিখ লোড করুন।</p>
+
+    <div class="sum" id="sumBox" style="display:none;">
+      <div class="card t"><h3 id="cTotal">0</h3><p>মোট</p></div>
+      <div class="card p"><h3 id="cPresent">0</h3><p>উপস্থিত</p></div>
+      <div class="card a"><h3 id="cAbsent">0</h3><p>অনুপস্থিত</p></div>
+      <div class="card pc"><h3 id="cPercent">0%</h3><p>উপস্থিতি হার</p></div>
+    </div>
+
+    <div class="row" style="margin-top:12px;">
+      <button onclick="saveDate()">💾 রেকর্ড সংরক্ষণ</button>
+      <button class="sm" onclick="exportCSV()">📥 CSV এক্সপোর্ট</button>
+    </div>
+  </div>
+
+  <!-- সংরক্ষিত রেকর্ড -->
+  <div class="sec">
+    <h2>৩. সংরক্ষিত রেকর্ড</h2>
+    <div id="records"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ==========================================
+//  থিম সিস্টেম
+// ==========================================
+var THEMES = {
+  1: { bg1:'#667eea', bg2:'#764ba2', primary:'#667eea', primaryD:'#5568d3',
+       th:'#667eea', chip:'#e8ecff', dark:false },
+  2: { bg1:'#2196f3', bg2:'#0d47a1', primary:'#2196f3', primaryD:'#1976d2',
+       th:'#2196f3', chip:'#d6ecff', dark:false },
+  3: { bg1:'#27ae60', bg2:'#145a32', primary:'#27ae60', primaryD:'#1e8449',
+       th:'#27ae60', chip:'#d5f5e3', dark:false },
+  4: { bg1:'#e74c3c', bg2:'#7b241c', primary:'#e74c3c', primaryD:'#c0392b',
+       th:'#e74c3c', chip:'#fadbd8', dark:false },
+  5: { bg1:'#f39c12', bg2:'#b9770e', primary:'#f39c12', primaryD:'#d68910',
+       th:'#f39c12', chip:'#fdebd0', dark:false },
+  6: { bg1:'#e84393', bg2:'#880e4f', primary:'#e84393', primaryD:'#c2185b',
+       th:'#e84393', chip:'#fce4ec', dark:false },
+  7: { bg1:'#00bcd4', bg2:'#006064', primary:'#00bcd4', primaryD:'#0097a7',
+       th:'#00bcd4', chip:'#d9f7fa', dark:false },
+  8: { bg1:'#1a1a2e', bg2:'#16213e', primary:'#4a6cf7', primaryD:'#3a5ce0',
+       th:'#4a6cf7', chip:'#33335a', dark:true  }
+};
+
+function applyTheme(n) {
+  var t = THEMES[n];
+  if (!t) return;
+  var root = document.documentElement;
+  root.style.setProperty('--bg1', t.bg1);
+  root.style.setProperty('--bg2', t.bg2);
+  root.style.setProperty('--primary', t.primary);
+  root.style.setProperty('--primary-d', t.primaryD);
+  root.style.setProperty('--th-bg', t.th);
+  root.style.setProperty('--chip-bg', t.chip);
+
+  if (t.dark) document.body.classList.add('theme-dark');
+  else document.body.classList.remove('theme-dark');
+
+  document.querySelectorAll('.color-popup .dot').forEach(function (b, i) {
+    b.classList.toggle('active', i + 1 === n);
+  });
+
+  try { localStorage.setItem('att_theme', String(n)); } catch (e) {}
+}
+
+function setTheme(n) {
+  applyTheme(n);
+  closeColorPopup();
+  toast('🎨 থিম বদলানো হয়েছে', 'ok');
+}
+
+/* কালার পপআপ খোলা/বন্ধ */
+function toggleColorPopup() {
+  var popup = document.getElementById('colorPopup');
+  popup.classList.toggle('show');
+}
+function closeColorPopup() {
+  document.getElementById('colorPopup').classList.remove('show');
+}
+/* বাইরে ক্লিক করলে বন্ধ */
+document.addEventListener('click', function (e) {
+  var popup = document.getElementById('colorPopup');
+  var toggle = document.querySelector('.color-toggle');
+  if (!popup.contains(e.target) && !toggle.contains(e.target)) {
+    popup.classList.remove('show');
+  }
+});
+
+// ==========================================
+//  ডেটা
+// ==========================================
+var STORAGE_OK = (function () {
+  try { localStorage.setItem('__t','1'); localStorage.removeItem('__t'); return true; }
+  catch (e) { return false; }
+})();
+
+var names   = loadData('att_names',   []);
+var records = loadData('att_records', {});
+var curDate = '';
+var curStat = {};
+var TODAY = new Date().toISOString().slice(0, 10);
+
+function loadData(key, fallback) {
+  if (!STORAGE_OK) return fallback;
+  try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+  catch (e) { return fallback; }
+}
+function saveData(key, val) {
+  if (!STORAGE_OK) return;
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+}
+
+// ==========================================
+//  টোস্ট
+// ==========================================
+function toast(msg, type) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + (type || '');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(function () { t.className = ''; }, 2200);
+}
+
+// ==========================================
+//  নাম + তারিখ যোগ
+// ==========================================
+function addEntry() {
+  var nameEl = document.getElementById('nameInput');
+  var dateEl = document.getElementById('quickDate');
+  var name = String(nameEl.value || '').trim();
+  var date = String(dateEl.value || '').trim();
+
+  if (!name) { toast('নাম লিখুন!', 'err'); nameEl.focus(); return; }
+  if (!date) { date = TODAY; dateEl.value = date; }
+
+  if (names.indexOf(name) === -1) {
+    names.push(name);
+    saveData('att_names', names);
+  }
+  if (!records[date]) records[date] = {};
+  if (!records[date][name]) records[date][name] = 'present';
+  saveData('att_records', records);
+
+  nameEl.value = '';
+  dateEl.value = date;
+
+  curDate = date;
+  curStat = {};
+  for (var k in records[date]) curStat[k] = records[date][k];
+  document.getElementById('dateInput').value = date;
+
+  drawChips();
+  drawTable();
+  drawRecords();
+  toast('✅ "' + name + '" যোগ হয়েছে (' + date + ')', 'ok');
+}
+
+function removeName(idx) {
+  var name = names[idx];
+  if (!name) return;
+  if (!confirm('"' + name + '" সব তারিখ থেকে মুছবেন?')) return;
+
+  names.splice(idx, 1);
+  saveData('att_names', names);
+  for (var d in records) {
+    if (records[d][name]) delete records[d][name];
+  }
+  saveData('att_records', records);
+
+  drawChips();
+  if (curDate) {
+    curStat = {};
+    if (records[curDate]) {
+      for (var k in records[curDate]) curStat[k] = records[curDate][k];
+    }
+    drawTable();
+  }
+  drawRecords();
+  toast('🗑 মুছে ফেলা হয়েছে');
+}
+
+function drawChips() {
+  var box = document.getElementById('chips');
+  box.innerHTML = '';
+  if (names.length === 0) {
+    box.innerHTML = '<span class="empty"></span>';
+    return;
+  }
+  names.forEach(function (n, i) {
+    var chip = document.createElement('div');
+    chip.className = 'chip';
+    chip.appendChild(document.createTextNode(n));
+    var btn = document.createElement('span');
+    btn.className = 'x';
+    btn.textContent = '✕';
+    btn.onclick = function () { removeName(i); };
+    chip.appendChild(btn);
+    box.appendChild(chip);
+  });
+}
+
+// ==========================================
+//  তারিখ লোড
+// ==========================================
+function loadDate() {
+  var d = document.getElementById('dateInput').value;
+  if (!d) { toast('তারিখ নির্বাচন করুন!', 'err'); return; }
+  if (names.length === 0) { toast('আগে নাম যোগ করুন!', 'err'); return; }
+  curDate = d;
+  curStat = {};
+  if (records[d]) {
+    for (var k in records[d]) curStat[k] = records[d][k];
+  }
+  drawTable();
+  toast('📅 ' + d + ' লোড হয়েছে', 'ok');
+}
+
+// ==========================================
+//  টেবিল
+// ==========================================
+function drawTable() {
+  var tbody = document.getElementById('tbody');
+  var emptyMsg = document.getElementById('emptyMsg');
+  var sumBox = document.getElementById('sumBox');
+
+  if (!curDate || names.length === 0) {
+    tbody.innerHTML = '';
+    emptyMsg.textContent = 'নাম যোগ করুন ও তারিখ লোড করুন।';
+    emptyMsg.style.display = 'block';
+    sumBox.style.display = 'none';
+    return;
+  }
+
+  var q = (document.getElementById('searchBox').value || '').toLowerCase();
+  var list = [];
+  names.forEach(function (n) {
+    if (n.toLowerCase().indexOf(q) !== -1) list.push(n);
+  });
+
+  if (list.length === 0) {
+    tbody.innerHTML = '';
+    emptyMsg.textContent = 'কোনো নাম মেলেনি।';
+    emptyMsg.style.display = 'block';
+    sumBox.style.display = 'none';
+    return;
+  }
+  emptyMsg.style.display = 'none';
+
+  tbody.innerHTML = '';
+  list.forEach(function (n, rowIdx) {
+    var s = curStat[n];
+    var tr = document.createElement('tr');
+
+    var td1 = document.createElement('td');
+    td1.textContent = rowIdx + 1;
+    tr.appendChild(td1);
+
+    var td2 = document.createElement('td');
+    td2.textContent = n;
+    tr.appendChild(td2);
+
+    var td3 = document.createElement('td');
+    var btnP = document.createElement('button');
+    btnP.className = 'st' + (s === 'present' ? ' p' : '');
+    btnP.textContent = '✔ উপস্থিত';
+    btnP.onclick = function () { curStat[n] = 'present'; drawTable(); };
+    td3.appendChild(btnP);
+    td3.appendChild(document.createTextNode(' '));
+    var btnA = document.createElement('button');
+    btnA.className = 'st' + (s === 'absent' ? ' a' : '');
+    btnA.textContent = '✖ অনুপস্থিত';
+    btnA.onclick = function () { curStat[n] = 'absent'; drawTable(); };
+    td3.appendChild(btnA);
+    tr.appendChild(td3);
+
+    var td4 = document.createElement('td');
+    var btnX = document.createElement('button');
+    btnX.className = 'red sm';
+    btnX.textContent = '✕';
+    btnX.onclick = function () { delete curStat[n]; drawTable(); };
+    td4.appendChild(btnX);
+    tr.appendChild(td4);
+
+    tbody.appendChild(tr);
+  });
+  updateSum();
+}
+
+function allMark(status) {
+  if (!curDate) { toast('আগে তারিখ লোড করুন!', 'err'); return; }
+  names.forEach(function (n) { curStat[n] = status; });
+  drawTable();
+  toast(status === 'present' ? '✅ সবাই উপস্থিত' : '✖ সবাই অনুপস্থিত', 'ok');
+}
+function allClear() {
+  curStat = {};
+  drawTable();
+  toast('🧹 ক্লিয়ার হয়েছে');
+}
+function updateSum() {
+  var total = names.length;
+  var present = 0, absent = 0;
+  names.forEach(function (n) {
+    if (curStat[n] === 'present') present++;
+    if (curStat[n] === 'absent')  absent++;
+  });
+  var marked = present + absent;
+  var pct = marked ? Math.round(present / marked * 100) : 0;
+
+  document.getElementById('cTotal').textContent   = total;
+  document.getElementById('cPresent').textContent = present;
+  document.getElementById('cAbsent').textContent  = absent;
+  document.getElementById('cPercent').textContent = pct + '%';
+  document.getElementById('sumBox').style.display = 'flex';
+}
+
+// ==========================================
+//  সংরক্ষণ
+// ==========================================
+function saveDate() {
+  if (!curDate) { toast('তারিখ নির্বাচন করুন!', 'err'); return; }
+  var clean = {};
+  names.forEach(function (n) { if (curStat[n]) clean[n] = curStat[n]; });
+  if (Object.keys(clean).length === 0) {
+    toast('কোনো উপস্থিতি চিহ্নিত হয়নি!', 'err'); return;
+  }
+  records[curDate] = clean;
+  saveData('att_records', records);
+  drawRecords();
+  toast('💾 সংরক্ষিত হয়েছে!', 'ok');
+}
+
+// ==========================================
+//  রেকর্ড
+// ==========================================
+function drawRecords() {
+  var box = document.getElementById('records');
+  var dates = Object.keys(records).sort().reverse();
+  if (dates.length === 0) {
+    box.innerHTML = '<p class="empty">কোনো সংরক্ষিত রেকর্ড নেই।</p>';
+    return;
+  }
+  box.innerHTML = '';
+  dates.forEach(function (date) {
+    var data = records[date] || {};
+    var present = 0, absent = 0;
+    var detailParts = [];
+    for (var n in data) {
+      if (data[n] === 'present') {
+        present++;
+        detailParts.push('<span style="color:#27ae60">' + escHtml(n) + ' (উ)</span>');
+      } else if (data[n] === 'absent') {
+        absent++;
+        detailParts.push('<span style="color:#e74c3c">' + escHtml(n) + ' (অ)</span>');
+      }
+    }
+    var marked = present + absent;
+    var pct = marked ? Math.round(present / marked * 100) : 0;
+
+    var div = document.createElement('div');
+    div.className = 'rec';
+    div.innerHTML =
+      '<div class="row" style="justify-content:space-between;">' +
+        '<strong>📅 ' + date + '</strong>' +
+        '<div>' +
+          '<span style="color:#27ae60">উপস্থিত: ' + present + '</span> | ' +
+          '<span style="color:#e74c3c">অনুপস্থিত: ' + absent + '</span> | ' +
+          '<span style="color:#f39c12">' + pct + '%</span> ' +
+          '<button class="red sm" style="margin-left:6px">🗑</button>' +
+        '</div>' +
+      '</div>' +
+      '<div style="margin-top:6px;font-size:13px;">' +
+        (detailParts.join(', ') || '—') +
+      '</div>';
+
+    var delBtn = div.querySelector('button');
+    delBtn.onclick = function () { deleteRecord(date); };
+    box.appendChild(div);
+  });
+}
+
+function deleteRecord(date) {
+  if (!confirm(date + ' রেকর্ড মুছবেন?')) return;
+  delete records[date];
+  saveData('att_records', records);
+  drawRecords();
+  toast('🗑 রেকর্ড মুছে ফেলা হয়েছে');
+}
+
+// ==========================================
+//  CSV
+// ==========================================
+function exportCSV() {
+  var dates = Object.keys(records).sort();
+  if (dates.length === 0) { toast('রেকর্ড নেই!', 'err'); return; }
+  var csv = 'তারিখ,নাম,স্ট্যাটাস\n';
+  dates.forEach(function (d) {
+    var data = records[d];
+    for (var n in data) {
+      csv += '"' + d + '","' + n + '","' +
+             (data[n] === 'present' ? 'উপস্থিত' : 'অনুপস্থিত') + '"\n';
+    }
+  });
+  var blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = 'attendance.csv';
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('📥 CSV ডাউনলোড হয়েছে', 'ok');
+}
+
+// ==========================================
+//  হেল্পার
+// ==========================================
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// ==========================================
+//  ইনিশিয়ালাইজ
+// ==========================================
+window.addEventListener('load', function () {
+  document.getElementById('quickDate').value = TODAY;
+  document.getElementById('dateInput').value = TODAY;
+
+  var nameInput = document.getElementById('nameInput');
+  nameInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); addEntry(); }
+  });
+
+  var saved = 1;
+  if (STORAGE_OK) {
+    try {
+      var s = localStorage.getItem('att_theme');
+      if (s) saved = parseInt(s, 10) || 1;
+    } catch (e) {}
+  }
+  applyTheme(saved);
+
+  drawChips();
+  drawRecords();
+});
+</script>
+</body>
+</html>
